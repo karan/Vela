@@ -1400,6 +1400,9 @@ fun VelaMapView(
         }
     }
     var styleRef by remember { mutableStateOf<Style?>(null) }
+    // The navigation icon on the loaded style: at a load, after a reload, and when the picker
+    // changes it mid-drive (where a reload blanked the map and rebuilt every layer).
+    PuckImageEffect(styleRef)
     val navPuck = remember { NavPuck() }
     val turnArrowCut = remember { TurnArrowCut() }
     val turnDeclutter = remember { TurnDeclutter() }
@@ -6060,10 +6063,6 @@ fun VelaMapView(
             if (a > 0f) drawRect(androidx.compose.ui.graphics.Color(land), alpha = a)
         },
     )
-    // A new navigation icon replaces the symbol's image on the loaded style. The picker changes it
-    // mid-drive, where a style reload blanked the map and rebuilt every layer.
-    val puckImgKey = app.vela.ui.PuckStyle.key()
-    LaunchedEffect(puckImgKey) { styleRef?.let { st -> runCatching { st.addImage(NAV_PUCK_IMG, navPuckBitmap()) } } }
     val puckMesh = if (puckOverlayOn.value) remember(app.vela.ui.PuckStyle.key()) {
         PuckModels.forShape(app.vela.ui.PuckStyle.shape.value, app.vela.ui.PuckStyle.carColor.value)
     } else null
@@ -6104,6 +6103,21 @@ fun VelaMapView(
         )
     }
     if (PuckPicker.open.value) PuckPickerDialog(onClose = { PuckPicker.open.value = false })
+    }
+}
+
+/**
+ * Puts the navigation icon on a loaded style, and again after a style reload or an icon change.
+ * Its own composable because `VelaMapView` is at the verifier's limit: the block's generated
+ * lambda memoization in `VelaMapView` read a lambda left in its slot instead of the block, and
+ * the cast threw `ClassCastException` on a map state restored from a drive.
+ */
+@Composable
+private fun PuckImageEffect(style: Style?) {
+    val puckKey = app.vela.ui.PuckStyle.key()
+    LaunchedEffect(puckKey, style) {
+        val st = style ?: return@LaunchedEffect
+        runCatching { st.addImage(NAV_PUCK_IMG, navPuckBitmap()) }
     }
 }
 

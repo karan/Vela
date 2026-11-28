@@ -22,3 +22,11 @@
 -keepclassmembers class <1> {
     static <1>$Companion Companion;
 }
+
+# Keep the navigation-icon effect a real call out of VelaMapView. VelaMapView is at ART's
+# verifier limit, and inlining this composable back into it put its lambda memoization at a
+# slot that read a lambda left by the block above and threw ClassCastException on a drive's
+# restored map state. The effect is a private top-level composable in VelaMapView.kt.
+-keep class app.vela.ui.map.VelaMapViewKt {
+    static void PuckImageEffect(...);
+}
